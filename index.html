@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FitCoach AI - Your Personal Fitness Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8B5CF6;
+            --secondary: #10B981;
+            --accent: #F59E0B;
+            --dark: #0F172A;
+            --light: #F9FAFB;
+            --gradient: linear-gradient(135deg, #8B5CF6 0%, #3B82F6 100%);
+            --gradient-reverse: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
+            --chat-bg: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
+        }
+        
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+        
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--chat-bg);
+            color: var(--light);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        /* Main App Container */
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+        }
+        
+        /* Mobile-optimized layout */
+        @media (max-width: 1023px) {
+            .app-container {
+                flex-direction: column;
+            }
+        }
+        
+        /* Desktop Sidebar */
+        .sidebar-desktop {
+            width: 320px;
+            min-width: 320px;
+            background: rgba(15, 23, 42, 0.95);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            display: none;
+            flex-direction: column;
+            z-index: 40;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        @media (min-width: 1024px) {
+            .sidebar-desktop {
+                display: flex;
+            }
+        }
+        
+        /* Mobile Sidebar */
+        .sidebar-mobile {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 85%;
+            max-width: 320px;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(30px);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            z-index: 1000;
+            transition: left 0.3s ease;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .sidebar-mobile.active {
+            left: 0;
+        }
+        
+        /* Main Chat Area - Mobile Optimized */
+        .main-chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Chat Header */
+        .chat-header {
+            padding: 1rem 1.25rem;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            z-index: 30;
+            min-height: 64px;
+        }
+        
+        /* Chat Messages Container - FIXED FOR MOBILE */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            position: relative;
+            background: rgba(15, 23, 42, 0.4);
+            -webkit-overflow-scrolling: touch;
+            min-height: 0;
+        }
+        
+        @media (min-width: 768px) {
+            .chat-messages {
+                padding: 1.5rem;
+            }
+        }
+        
+        /* Message Styles - Mobile Optimized */
+        .message {
+            max-width: 90%;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border-radius: 18px;
+            position: relative;
+            animation: messageAppear 0.4s ease-out;
+            line-height: 1.4;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        
+        @media (min-width: 768px) {
+            .message {
+                max-width: 70%;
+                padding: 1.25rem;
+            }
+        }
+        
+        .user-message {
+            background: var(--gradient);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 6px;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 6px;
+            border-bottom-left-radius: 18px;
+        }
+        
+        .ai-message {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: var(--light);
+            margin-right: auto;
+            border-bottom-left-radius: 6px;
+            border-top-right-radius: 18px;
+            border-top-left-radius: 6px;
+            border-bottom-right-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Typing Indicator */
+        .typing-indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 18px;
+            border-bottom-left-radius: 6px;
+            border-top-right-radius: 18px;
+            border-top-left-radius: 6px;
+            border-bottom-right-radius: 18px;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .typing-dots {
+            display: flex;
+            margin-left: 8px;
+        }
+        
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #94A3B8;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typingBounce 1.4s infinite ease-in-out;
+        }
+        
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        /* Input Area - Mobile Optimized */
+        .input-area {
+            padding: 1rem;
+            background: rgba(15, 23, 42, 0.95);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            position: relative;
+        }
+        
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 0.875rem 1.25rem;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            outline: none;
+            backdrop-filter: blur(10px);
+            min-height: 48px;
+        }
+        
+        .chat-input:focus {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+        
+        .chat-input::placeholder {
+            color: #94A3B8;
+        }
+        
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--gradient);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            min-width: 48px;
+        }
+        
+        /* Quick Actions - Mobile Optimized */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: rgba(15, 23, 42, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            flex-shrink: 0;
+        }
+        
+        @media (min-width: 768px) {
+            .quick-actions {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.75rem;
+                padding: 1rem 1.5rem;
+            }
+        }
+        
+        .quick-action-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 14px;
+            padding: 0.75rem 0.5rem;
+            color: white;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 70px;
+            backdrop-filter: blur(10px);
+            word-break: break-word;
+            overflow: hidden;
+        }
+        
+        @media (min-width: 768px) {
+            .quick-action-btn {
+                padding: 0.875rem;
+                font-size: 0.85rem;
+            }
+        }
+        
+        /* Mobile Navigation */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(15, 23, 42, 0.98);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem;
+            z-index: 50;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        @media (min-width: 1024px) {
+            .mobile-nav {
+                display: none;
+            }
+        }
+        
+        /* Fitness Level Selector */
+        .fitness-level {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .level-btn {
+            flex: 1;
+            padding: 0.60rem;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            color: #94A3B8;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Overlay */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            display: none;
+            backdrop-filter: blur(3px);
+        }
+        
+        .overlay.active {
+            display: block;
+        }
+        
+        /* Animations */
+        @keyframes messageAppear {
+            from { 
+                opacity: 0; 
+                transform: translateY(10px) scale(0.98);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { 
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+        
+        /* Utility Classes */
+        .hide-on-mobile {
+            display: none;
+        }
+        
+        @media (min-width: 1024px) {
+            .hide-on-mobile {
+                display: flex;
+            }
+            
+            .hide-on-desktop {
+                display: none;
+            }
+        }
+        
+        /* Safe Area Support */
+        @supports (padding: max(0px)) {
+            .safe-area-bottom {
+                padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+            }
+            
+            .safe-area-top {
+                padding-top: max(0.5rem, env(safe-area-inset-top));
+            }
+        }
+        
+        /* Bot Avatar */
+        .bot-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        /* Scrollbar Styling */
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 2px;
+        }
+        
+        /* Message Content Styling */
+        .message-content {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        
+        .message-content strong {
+            font-weight: 700;
+            color: inherit;
+        }
+        
+        .message-content ul, .message-content ol {
+            margin-left: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .message-content li {
+            margin-bottom: 0.25rem;
+        }
+        
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .badge-beginner {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10B981;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .badge-intermediate {
+            background: rgba(245, 158, 11, 0.2);
+            color: #F59E0B;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        
+        .badge-advanced {
+            background: rgba(239, 68, 68, 0.2);
+            color: #EF4444;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- Main App Container -->
+    <div class="app-container">
+        <!-- Desktop Sidebar -->
+        <div class="sidebar-desktop safe-area-top">
+            <div class="flex items-center space-x-3 mb-8">
+                <div class="bot-avatar">
+                    <i class="fas fa-dumbbell text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">FitCoach AI</h1>
+                    <p class="text-sm text-gray-400">Your Personal Fitness Assistant</p>
+                </div>
+            </div>
+            
+            <!-- Fitness Level Selector -->
+            <div class="mb-8">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3">FITNESS LEVEL</h3>
+                <div class="fitness-level">
+                    <button class="level-btn" data-level="beginner">Beginner</button>
+                    <button class="level-btn active" data-level="intermediate">Intermediate</button>
+                    <button class="level-btn" data-level="advanced">Advanced</button>
+                </div>
+            </div>
+            
+            <!-- Recent Activities -->
+            <div>
+                <h3 class="text-sm font-semibold text-gray-400 mb-3">QUICK ACTIONS</h3>
+                <div class="space-y-3">
+                    <button class="quick-action-btn" data-prompt="Create a 20-minute home workout">
+                        <i class="fas fa-home mb-1"></i>
+                        <span>Home Workout</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" data-prompt="Suggest a healthy breakfast">
+                        <i class="fas fa-apple-alt mb-1"></i>
+                        <span>Healthy Meal</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mt-auto pt-6 border-t border-white/10">
+                <button id="clearChatDesktop" class="w-full py-3 bg-white/5 hover:bg-white/10 rounded-lg text-sm transition mb-4">
+                    <i class="fas fa-trash-alt mr-2"></i> Clear Chat History
+                </button>
+                <div class="text-center text-sm text-gray-400">
+                    <p>FitCoach AI v1.0</p>
+                    <p class="text-xs mt-1">Your Personal Fitness Assistant</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Sidebar Overlay -->
+        <div class="sidebar-mobile" id="mobileSidebar">
+            <div class="flex items-center justify-between mb-8">
+                <div class="flex items-center space-x-3">
+                    <div class="bot-avatar">
+                        <i class="fas fa-dumbbell text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">FitCoach AI</h1>
+                    </div>
+                </div>
+                <button id="closeMobileSidebar" class="text-gray-400 hover:text-white">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- Mobile Fitness Level -->
+            <div class="mb-8">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3">FITNESS LEVEL</h3>
+                <div class="fitness-level">
+                    <button class="level-btn" data-level="beginner">Beginner</button>
+                    <button class="level-btn active" data-level="intermediate">Intermediate</button>
+                    <button class="level-btn" data-level="advanced">Advanced</button>
+                </div>
+            </div>
+            
+            <!-- Mobile Quick Actions -->
+            <div class="mb-8">
+                <h3 class="text-sm font-semibold text-gray-400 mb-3">QUICK ACTIONS</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button class="quick-action-btn" data-prompt="Create a 20-minute home workout">
+                        <i class="fas fa-home"></i>
+                        <span>Home Workout</span>
+                    </button>
+                    <button class="quick-action-btn" data-prompt="Suggest a healthy breakfast">
+                        <i class="fas fa-apple-alt"></i>
+                        <span>Healthy Meal</span>
+                    </button>
+                </div>
+            </div>
+            
+            <button id="clearChatMobile" class="w-full py-3 bg-white/5 hover:bg-white/10 rounded-lg text-sm transition mb-8">
+                <i class="fas fa-trash-alt mr-2"></i> Clear Chat History
+            </button>
+            
+            <div class="mt-auto text-center text-sm text-gray-400">
+                <p>FitCoach AI v1.0</p>
+                <p class="text-xs mt-1">Your Personal Fitness Assistant</p>
+            </div>
+        </div>
+        
+        <!-- Overlay for Mobile Sidebar -->
+        <div class="overlay" id="sidebarOverlay"></div>
+        
+        <!-- Main Chat Area -->
+        <div class="main-chat-area">
+            <!-- Chat Header -->
+            <div class="chat-header safe-area-top">
+                <div class="flex items-center space-x-3">
+                    <button id="mobileMenuToggle" class="hide-on-desktop text-gray-400 hover:text-white">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <div class="bot-avatar">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold">FitCoach AI</h2>
+                        <p class="text-xs text-gray-400">Online • Ready to help</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-3">
+                    <div class="hide-on-mobile items-center space-x-2">
+                        <span class="badge badge-intermediate">Intermediate</span>
+                    </div>
+                    <button id="themeToggle" class="text-gray-400 hover:text-white">
+                        <i class="fas fa-moon text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Chat Messages Container -->
+            <div class="chat-messages" id="chatContainer">
+                <!-- Welcome Message -->
+<div class="message ai-message">
+    <div class="message-content">
+        <div class="flex items-center mb-3">
+            <div class="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center mr-3">
+                <i class="fas fa-robot text-primary"></i>
+            </div>
+            <div>
+                <h4 class="font-bold">FitCoach AI</h4>
+                <p class="text-xs text-gray-400">Your Friendly Fitness Companion</p>
+            </div>
+        </div>
+        
+        Hey there! 👋 I'm FitCoach AI, your friendly fitness companion.
+
+        I see you're at <strong>Intermediate</strong> level - that's great! You've got a solid foundation to build on.
+
+        What's on your mind today? Looking for workout ideas, nutrition tips, or something specific? I'm here to help!
+    </div>
+</div>
+                
+                <!-- Typing Indicator -->
+                <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                    <span class="typing-text">FitCoach is thinking</span>
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <button class="quick-action-btn" data-prompt="Create a 20-minute home workout">
+                    <i class="fas fa-home"></i>
+                    <span>Home Workout</span>
+                </button>
+                <button class="quick-action-btn" data-prompt="Suggest a healthy breakfast">
+                    <i class="fas fa-apple-alt"></i>
+                    <span>Healthy Meal</span>
+                </button>
+                <button class="quick-action-btn" data-prompt="How can I improve my running form?">
+                    <i class="fas fa-running"></i>
+                    <span>Form Tips</span>
+                </button>
+                <button class="quick-action-btn" data-prompt="Give me recovery tips for sore muscles">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>Recovery</span>
+                </button>
+            </div>
+            
+            <!-- Input Area -->
+            <div class="input-area safe-area-bottom">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        id="messageInput" 
+                        class="chat-input"
+                        placeholder="Ask about workouts, nutrition, or fitness advice..."
+                        autocomplete="off"
+                        enterkeyhint="send"
+                    >
+                    <button 
+                        id="sendButton" 
+                        class="send-btn"
+                        aria-label="Send message"
+                    >
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <div class="mt-3 text-center">
+                    <p class="text-xs text-gray-500">
+                        <i class="fas fa-info-circle mr-1"></i> Always consult a professional before starting new fitness programs
+                    </p>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+<script>
+    // Initialize variables
+    let currentFitnessLevel = 'intermediate';
+    let isProcessing = false;
+
+    // Get DOM elements
+    const chatContainer = document.getElementById('chatContainer');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const typingIndicator = document.getElementById('typingIndicator');
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const mobileSidebar = document.getElementById('mobileSidebar');
+    const sidebarOverlay = document.getElementById('sidebarOverlay');
+    const closeMobileSidebar = document.getElementById('closeMobileSidebar');
+    const levelButtons = document.querySelectorAll('.level-btn');
+    const quickActionButtons = document.querySelectorAll('.quick-action-btn');
+    const clearChatDesktop = document.getElementById('clearChatDesktop');
+    const clearChatMobile = document.getElementById('clearChatMobile');
+
+    // API Configuration
+    const API_KEY = "AIzaSyBpJ5TGhpEylsyEXKdo-I16nME7Zfr2oLs";
+    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+    // System prompt - FRIENDLY, HUMANIZED & COMPLETE
+    const SYSTEM_PROMPT = `You are FitCoach AI, a friendly and knowledgeable fitness buddy. Your personality:
+- Warm and approachable like a supportive friend who knows fitness
+- Give COMPLETE, USEFUL answers - never cut off mid-sentence
+- Provide practical, easy-to-follow advice
+- Use natural conversation like you're texting a friend
+- Include helpful details but keep it digestible
+- Show empathy and understanding
+- End with a friendly follow-up question
+
+Current fitness level: ${currentFitnessLevel}
+
+**CRITICAL RULES:**
+1. ALWAYS give COMPLETE answers - finish your sentences!
+2. For breakfast ideas: give 3-4 specific options with brief benefits
+3. For workouts: give a complete mini-plan with clear instructions
+4. Use simple bullet points if helpful, but keep them brief
+5. Add a friendly emoji or two for warmth
+6. Make it feel like human conversation, not robotic advice
+
+**Perfect Response Examples:**
+User: "Suggest a healthy breakfast"
+You: "Great question! Breakfast is so important for energy. Here are my top picks for an intermediate athlete like you:
+
+• Greek yogurt with berries & almonds - quick protein & antioxidants
+• Scrambled eggs with spinach on whole wheat toast - balanced & filling  
+• Oatmeal with banana & peanut butter - sustained energy for workouts
+• Smoothie: banana + berries + protein powder + milk
+
+All these give you protein, carbs, and healthy fats. Which one sounds most appealing to you? 😊"
+
+User: "Create a 20-minute home workout"
+You: "Awesome! Here's a solid 20-min bodyweight circuit perfect for your level:
+
+1. Jumping jacks - 1 min (warm up)
+2. Bodyweight squats - 45 sec (keep chest up!)
+3. Push-ups - 45 sec (knees okay if needed)
+4. Plank - 45 sec (engage core!)
+5. Rest 30 sec, repeat 3x total
+
+Great for building strength with no equipment. Want me to add any cardio or stretching too?
+
+Remember: Listen to your body and check with a doctor if you have any injuries!`;
+
+    // Chat history - FRIENDLY WELCOME
+    let chatHistory = [
+        { 
+            role: 'model', 
+            parts: [{ text: `Hey there! 👋 I'm FitCoach AI, your friendly fitness companion.
+
+I see you're at **Intermediate** level - that's great! You've got a solid foundation to build on.
+
+What's on your mind today? Looking for workout ideas, nutrition tips, or something specific? I'm here to help!` }] 
+        }
+    ];
+
+    // Function to ensure responses are COMPLETE and FRIENDLY
+    function makeResponseMoreHuman(response) {
+        let humanResponse = response;
+        
+        // Check if response was cut off (ends without punctuation or mid-sentence)
+        const endsWithProperPunctuation = /[.!?]\s*$/.test(humanResponse);
+        const endsWithCompleteSentence = /\w{3,}[.!?]\s*$/.test(humanResponse);
+        
+        // If response seems cut off or too short, add a friendly ending
+        if (!endsWithProperPunctuation || humanResponse.split(' ').length < 15) {
+            const friendlyEndings = [
+                " Hope that helps! What do you think?",
+                " Let me know if you'd like more details!",
+                " Sound good to you?",
+                " Feel free to ask for more specifics!",
+                " How does that sound for you? 😊"
+            ];
+            const randomEnding = friendlyEndings[Math.floor(Math.random() * friendlyEndings.length)];
+            
+            // Only add if not already ending with a question
+            if (!humanResponse.includes('?') && !humanResponse.includes('😊')) {
+                humanResponse += randomEnding;
+            }
+        }
+        
+        // Ensure it starts conversationally
+        if (!humanResponse.match(/^(Hey|Hi|Great|Awesome|Perfect|Cool|Nice)/i)) {
+            const casualOpeners = ["Got it!", "Sure thing!", "Alright!", "Here you go!", "Happy to help!"];
+            const randomOpener = casualOpeners[Math.floor(Math.random() * casualOpeners.length)];
+            humanResponse = randomOpener + ' ' + humanResponse;
+        }
+        
+        return humanResponse.trim();
+    }
+
+    // Function to add message to UI
+    function addMessageToUI(text, isUser) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+        
+        const formattedText = text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n\n/g, '<br><br>')
+            .replace(/\n/g, '<br>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>');
+        
+        messageDiv.innerHTML = `<div class="message-content">${formattedText}</div>`;
+        
+        // Insert before typing indicator
+        const existingIndicator = document.getElementById('typingIndicator');
+        chatContainer.insertBefore(messageDiv, existingIndicator);
+        
+        // Scroll to bottom
+        setTimeout(() => {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }, 100);
+    }
+
+    // Function to show/hide typing indicator
+    function showTypingIndicator() {
+        typingIndicator.style.display = 'flex';
+        sendButton.disabled = true;
+        isProcessing = true;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function hideTypingIndicator() {
+        typingIndicator.style.display = 'none';
+        sendButton.disabled = false;
+        isProcessing = false;
+    }
+
+    // Function to update fitness level
+    function updateFitnessLevel(level) {
+        currentFitnessLevel = level;
+        
+        // Update UI
+        levelButtons.forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.dataset.level === level) {
+                btn.classList.add('active');
+            }
+        });
+        
+        // Update badge
+        const badges = document.querySelectorAll('.badge');
+        badges.forEach(badge => {
+            badge.className = `badge badge-${level}`;
+            badge.textContent = level.charAt(0).toUpperCase() + level.slice(1);
+        });
+    }
+
+    // Function to call Gemini API
+    async function callGeminiAPI(userMessage) {
+        const updatedSystemPrompt = SYSTEM_PROMPT.replace(
+            /Current fitness level: .*/,
+            `Current fitness level: ${currentFitnessLevel}`
+        );
+        
+        const payload = {
+            contents: chatHistory,
+            systemInstruction: {
+                parts: [{ text: updatedSystemPrompt }]
+            },
+            generationConfig: {
+                temperature: 0.75, // Balanced for friendly and complete
+                topP: 0.85,
+                topK: 40,
+                maxOutputTokens: 600, // Increased for complete answers
+            }
+        };
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (text) {
+                    const humanText = makeResponseMoreHuman(text);
+                    chatHistory.push({
+                        role: 'model',
+                        parts: [{ text: humanText }]
+                    });
+                    return humanText;
+                }
+            }
+            return "Hmm, having a little trouble connecting. Could you try again?";
+        } catch (error) {
+            console.error("API Error:", error);
+            return "Oops, technical hiccup! Mind trying that again?";
+        }
+    }
+
+    // Main send message function
+    async function sendMessage() {
+        const message = messageInput.value.trim();
+        if (!message || isProcessing) return;
+
+        // Add user message
+        addMessageToUI(message, true);
+        chatHistory.push({ role: 'user', parts: [{ text: message }] });
+        messageInput.value = '';
+        
+        // Show typing indicator
+        showTypingIndicator();
+
+        // Get AI response
+        const aiResponseText = await callGeminiAPI(message);
+
+        // Hide typing indicator and add response
+        hideTypingIndicator();
+        addMessageToUI(aiResponseText, false);
+        
+        // Focus input for mobile
+        setTimeout(() => messageInput.focus(), 100);
+    }
+
+    // Function to clear chat
+    function clearChat() {
+        if (confirm('Clear all chat messages?')) {
+            // Clear chat container
+            chatContainer.innerHTML = `
+                <div class="message ai-message">
+                    <div class="message-content">
+                        <div class="flex items-center mb-3">
+                            <div class="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center mr-3">
+                                <i class="fas fa-robot text-primary"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold">FitCoach AI</h4>
+                                <p class="text-xs text-gray-400">Your Friendly Fitness Companion</p>
+                            </div>
+                        </div>
+                        
+                        Welcome back! 😊 Fresh chat, ready to go!
+
+                        Still at <strong>${currentFitnessLevel}</strong> level. What would you like help with today?
+                    </div>
+                </div>
+                <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                    <span class="typing-text">Thinking...</span>
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            
+            // Reset chat history
+            chatHistory = [
+                { 
+                    role: 'model', 
+                    parts: [{ text: `Welcome back! 😊 Fresh chat, ready to go!
+
+Still at **${currentFitnessLevel}** level. What would you like help with today?` }] 
+                }
+            ];
+            
+            // Close mobile sidebar if open
+            if (mobileSidebar.classList.contains('active')) {
+                mobileSidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+            }
+        }
+    }
+
+    // Initialize event listeners
+    document.addEventListener('DOMContentLoaded', () => {
+        // Send message on button click
+        sendButton.addEventListener('click', sendMessage);
+        
+        // Send message on Enter key
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Enable/disable send button
+        messageInput.addEventListener('input', () => {
+            sendButton.disabled = messageInput.value.trim() === '' || isProcessing;
+        });
+
+        // Mobile menu toggle
+        mobileMenuToggle.addEventListener('click', () => {
+            mobileSidebar.classList.add('active');
+            sidebarOverlay.classList.add('active');
+        });
+
+        // Close mobile sidebar
+        closeMobileSidebar.addEventListener('click', () => {
+            mobileSidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+        });
+
+        sidebarOverlay.addEventListener('click', () => {
+            mobileSidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+        });
+
+        // Fitness level buttons
+        levelButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                updateFitnessLevel(btn.dataset.level);
+                mobileSidebar.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+            });
+        });
+
+        // Quick action buttons
+        quickActionButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const prompt = btn.dataset.prompt;
+                messageInput.value = prompt;
+                sendButton.disabled = false;
+                messageInput.focus();
+                setTimeout(() => sendMessage(), 300);
+            });
+        });
+
+        // Clear chat buttons
+        if (clearChatDesktop) clearChatDesktop.addEventListener('click', clearChat);
+        if (clearChatMobile) clearChatMobile.addEventListener('click', clearChat);
+
+        // Focus input on load
+        setTimeout(() => messageInput.focus(), 500);
+
+        // Prevent zoom on mobile
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    });
+
+    // Handle window resize
+    window.addEventListener('resize', () => {
+        // Close mobile sidebar on resize to desktop
+        if (window.innerWidth >= 1024) {
+            mobileSidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+        }
+    });
+</script>
+</body>
+</html>
